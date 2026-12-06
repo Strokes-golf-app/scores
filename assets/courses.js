@@ -484,6 +484,9 @@ async function saveCourseCore() {
   }
 
   window.currentCourseImport = null;
+  if (!state.editingCourseId) {
+    void enrichGpsCourse(data.id);
+  }
   return data;
 }
 

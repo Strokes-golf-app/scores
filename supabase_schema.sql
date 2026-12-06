@@ -186,6 +186,29 @@ create table if not exists public.golf_courses (
 );
 create index if not exists idx_golf_courses_fetched_at on public.golf_courses(fetched_at);
 
+-- ---------- automatic GPS enrichment status ----------
+create table if not exists public.course_gps_enrichment (
+  course_id uuid primary key references public.courses(id) on delete cascade,
+  status text not null check (status in (
+    'pending',
+    'linked',
+    'no_match',
+    'ambiguous',
+    'retryable_failure',
+    'partial'
+  )),
+  external_id text,
+  attempt_count int not null default 0,
+  last_attempt_at timestamptz,
+  next_retry_at timestamptz,
+  last_error_code text,
+  candidate_evidence jsonb not null default '[]'::jsonb,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists idx_course_gps_enrichment_status_retry
+  on public.course_gps_enrichment(status, next_retry_at);
+
 -- ---------- golf_course_features (OpenGolfAPI /features geometry) ----------
 create table if not exists public.golf_course_features (
   id uuid primary key default gen_random_uuid(),
@@ -1140,6 +1163,7 @@ alter table api_usage enable row level security;
 alter table friendships enable row level security;
 alter table golf_courses enable row level security;
 alter table golf_course_features enable row level security;
+alter table course_gps_enrichment enable row level security;
 
 -- ---------- rounds ----------
 drop policy if exists "members can read their round" on public.rounds;
@@ -1264,6 +1288,11 @@ drop policy if exists "any logged-in user can read golf_course_features" on publ
 create policy "any logged-in user can read golf_courses" on golf_courses
   for select using (auth.role() = 'authenticated');
 create policy "any logged-in user can read golf_course_features" on golf_course_features
+  for select using (auth.role() = 'authenticated');
+
+drop policy if exists "authenticated users can read gps enrichment status" on public.course_gps_enrichment;
+create policy "authenticated users can read gps enrichment status"
+  on public.course_gps_enrichment
   for select using (auth.role() = 'authenticated');
 
 -- Fix for RLS circular dependency: allows host to insert first player

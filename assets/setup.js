@@ -1090,6 +1090,7 @@ async function importSetupApiCourse(course) {
       ...(state.myCourses || []).filter(c => c.id !== cached.id),
       cached
     ];
+    void enrichGpsCourse(cached.id);
     populateSetupCourseFields(cached);
     return;
   }
@@ -1161,6 +1162,7 @@ async function importSetupApiCourse(course) {
         ...(state.myCourses || []).filter(c => c.id !== savedCourse.id),
         savedCourse
       ];
+      void enrichGpsCourse(savedCourse.id);
     }
 
     populateSetupCourseFields(savedCourse || importedCourse);
