@@ -19,21 +19,16 @@ if (denoRuntime && typeof denoRuntime.serve === "function") {
     const supabaseUrl = getEnv()?.get("SUPABASE_URL")?.replace(/\/+$/, "");
     const serviceRoleKey = getEnv()?.get("SUPABASE_SERVICE_ROLE_KEY");
     const anonKey = getEnv()?.get("SUPABASE_ANON_KEY") || serviceRoleKey;
-    const token = req.headers.get("authorization")?.match(/^Bearer\s+(.+)$/i)?.[1]?.trim();
-    if (!supabaseUrl || !serviceRoleKey || !anonKey) {
+        const workerSecret = getEnv()?.get("GPS_ENRICHMENT_WORKER_SECRET");
+    const token = req.headers.get("x-gps-worker-secret")?.trim();
+
+    if (!supabaseUrl || !serviceRoleKey || !anonKey || !workerSecret) {
       return jsonResponse({ error: "server_configuration" }, 500);
     }
-   const diagnostics = {
-  tokenReceived: Boolean(token),
-  tokenLength: token?.length ?? 0,
-  secretPresent: Boolean(serviceRoleKey),
-  secretLength: serviceRoleKey?.length ?? 0,
-  exactMatch: Boolean(token && serviceRoleKey && token === serviceRoleKey)
-};
 
-if (!token || token !== serviceRoleKey) {
-  return jsonResponse({ error: "unauthorized", diagnostics }, 401);
-}
+    if (!token || token !== workerSecret) {
+      return jsonResponse({ error: "unauthorized" }, 401);
+    }
     try {
       const dueAt = new Date().toISOString();
       const query = new URLSearchParams({
