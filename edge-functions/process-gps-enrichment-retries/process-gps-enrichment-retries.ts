@@ -57,7 +57,7 @@ if (denoRuntime && typeof denoRuntime.serve === "function") {
           const response = await fetch(`${supabaseUrl}/functions/v1/enrich-gps-course`, {
             method: "POST",
             headers: {
-              apikey: anonKey,
+              apikey: serviceRoleKey,
               Authorization: `Bearer ${serviceRoleKey}`,
               "Content-Type": "application/json"
             },
