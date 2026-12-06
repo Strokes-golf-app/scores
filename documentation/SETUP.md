@@ -133,6 +133,7 @@ from its matching source file in the repository:
 
 - `search-course` — `edge-functions/search-course/search-course.ts`
 - `import-course` — `edge-functions/import-course/import-course.ts`
+- `enrich-gps-course` — `edge-functions/enrich-gps-course/enrich-gps-course.ts`
 - `mapkit-token` — `edge-functions/mapkit-token/mapkit-token.ts`
 
 The first two use OpenGolfAPI's public read endpoints (no OpenGolfAPI
@@ -140,6 +141,14 @@ API key is required). Their default API URL and daily quota are already
 configured in the source. Supabase supplies the project URL and service
 role key to Edge Functions; do not put the service role key in browser
 code.
+
+Run `sql-scripts/gps-course-enrichment-status.sql` once after the
+OpenGolfAPI GPS tables are installed. Then deploy `enrich-gps-course` too:
+the client invokes it only after a course row has been successfully saved.
+It loads the course from Supabase, reuses `search-course` and
+`import-course`, and records `linked`, `no_match`, `ambiguous`,
+`partial`, or `retryable_failure` in `course_gps_enrichment`. The browser
+never writes GPS tables or service-role credentials.
 
 For satellite maps, add these Edge Function secrets in
 **Project Settings → Edge Functions → Secrets**:
