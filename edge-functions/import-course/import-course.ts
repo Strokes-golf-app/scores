@@ -86,6 +86,11 @@ export async function authenticateRequest(req: Request, supabaseUrl: string, ano
     return { ok: false, status: 401, userId: null };
   }
 
+  const serviceRoleKey = getDenoEnv()?.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (serviceRoleKey && token === serviceRoleKey) {
+    return { ok: true, status: 200, userId: "service-role" };
+  }
+
   try {
     const authUrl = new URL("/auth/v1/user", supabaseUrl.endsWith("/") ? supabaseUrl : `${supabaseUrl}/`);
     const response = await fetch(authUrl, {
