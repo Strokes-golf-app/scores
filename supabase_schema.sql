@@ -635,7 +635,21 @@ declare
   v_host_user_id uuid;
   v_hole_count int;
   v_missing int;
+  v_archived_host_user_id uuid;
+  v_archived_status text;
 begin
+  select host_user_id, status
+    into v_archived_host_user_id, v_archived_status
+    from completed_rounds
+    where original_round_id = p_round_id;
+  if found then
+    if v_archived_host_user_id is distinct from auth.uid()
+        or v_archived_status is distinct from 'completed' then
+      raise exception 'Round not found';
+    end if;
+    return;
+  end if;
+
   select host_user_id, hole_count into v_host_user_id, v_hole_count
   from rounds where id = p_round_id;
 
@@ -668,13 +682,20 @@ declare
   v_round rounds;
   v_all_user_ids uuid[];
   v_real_user_ids uuid[];
+  v_archived_host_user_id uuid;
+  v_archived_status text;
 begin
   select * into v_round from rounds where id = p_round_id;
   if v_round is null then
-    if exists (
-      select 1 from completed_rounds
-      where original_round_id = p_round_id
-    ) then
+    select host_user_id, status
+      into v_archived_host_user_id, v_archived_status
+      from completed_rounds
+      where original_round_id = p_round_id;
+    if found then
+      if v_archived_host_user_id is distinct from auth.uid()
+          or v_archived_status is distinct from 'completed' then
+        raise exception 'Round not found';
+      end if;
       return;
     end if;
     raise exception 'Round not found';

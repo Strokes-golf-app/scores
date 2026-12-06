@@ -16,7 +16,12 @@ describe('round lifecycle archival', () => {
 
   it('allows archive retries after the live round is removed', () => {
     expect(schema).toMatch(/where original_round_id = p_round_id/);
-    expect(schema).toMatch(/return;\s+end if;/);
+    expect(schema).toMatch(/v_archived_host_user_id is distinct from auth\.uid\(\)/);
+    expect(schema).toMatch(/v_archived_status is distinct from 'completed'/);
+  });
+
+  it('makes end_round retryable only by the original host', () => {
+    expect(schema).toMatch(/from completed_rounds\s+where original_round_id = p_round_id;\s+if found then\s+if v_archived_host_user_id is distinct from auth\.uid\(\)/);
   });
 
   it('uses the original round id for idempotent inserts', () => {
