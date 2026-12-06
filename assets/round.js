@@ -313,10 +313,9 @@ function enterFinalLeaderboard() {
 }
 
 // Host-only: validates every player has a score for every hole, then
-// ends the round. end_round() flips rounds.ended to true (which
-// broadcasts to everyone over realtime) and archive_round() — called
-// a couple seconds later, giving that broadcast time to land on every
-// device — snapshots the round and deletes the live row.
+// ends and atomically archives the round. end_round() flips
+// rounds.ended to true and snapshots/deletes the live row in one
+// database transaction, so a browser disconnect cannot interrupt archival.
 async function endRound() {
   if (state.endingRound) return;
   const r = state.round;
@@ -340,12 +339,7 @@ async function endRound() {
   }
 
   enterFinalLeaderboard();
-
-  setTimeout(async () => {
-    const { error: archiveErr } = await supabaseClient.rpc('archive_round', { p_round_id: r.id });
-    if (archiveErr) console.error(archiveErr);
-    state.endingRound = false;
-  }, 2000);
+  state.endingRound = false;
 }
 
 // ---------------------------------------------------------
