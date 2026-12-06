@@ -14,20 +14,20 @@
   <main class="privacy-page">
     <a class="privacy-back" href="index.html">Back to Strokes Golf</a>
     <h1>Privacy Policy</h1>
-    <p class="privacy-updated">Last updated: November 25, 2026</p>
+    <p class="privacy-updated">Last updated: December 6, 2026</p>
 
-    <p>Strokes Golf (“Strokes Golf,” “we,” or “us”) provides a golf scorecard and round-sharing service. This policy explains what information we handle, how we use it, and the choices available to you. It applies to the Strokes Golf website and iOS app in the United States.</p>
+    <p>Strokes Golf (“Strokes Golf,” “we,” or “us”) provides a golf scorecard and round-sharing service. This policy explains what information we handle, how we use it, and the choices available to you. It applies to the Strokes Golf website and iOS app.</p>
 
     <h2>Information we handle</h2>
     <ul>
-      <li><strong>Account and sign-in information:</strong> email address for email sign-in, account identifiers, and information provided by a sign-in provider when you choose Google sign-in or, in the iOS app, Sign in with Apple. If you sign in with Apple, Apple provides an account identifier and, the first time you sign in, the name and email address you choose to share. If you choose Apple’s Hide My Email option, we receive a private relay address that forwards to your personal email, rather than your personal email address itself. Supabase Auth processes sign-in credentials and sends account-verification and password-reset messages; Strokes Golf does not store your password in its app tables.</li>
+      <li><strong>Account and sign-in information:</strong> email address for email sign-in, account identifiers, and information provided by a sign-in provider when you choose Google sign-in or, in the iOS app, Sign in with Apple. Sign in with Apple may provide an account identifier and, the first time you authorize the app, the name and email address you choose to share. If you choose Apple’s Hide My Email option, we receive a private relay address instead of your personal email address. Guest sign-in creates an anonymous account identifier without requiring an email address. Supabase Auth processes sign-in credentials and sends account-verification and password-reset messages; Strokes Golf does not store your password in its app tables.</li>
       <li><strong>Profile information:</strong> display name, username, default handicap, and optional city and state.</li>
       <li><strong>Round information:</strong> course, players, handicaps, scores, putts, game formats, team assignments, stakes if entered, invite and participation identifiers, and completed-round history.</li>
       <li><strong>Friend information:</strong> friend requests, accepted connections, and information needed to find and display profiles and friend-round history.</li>
-      <li><strong>Course information:</strong> course names, locations, pars, hole handicaps, and course details you save or import.</li>
-      <li><strong>Device and service information:</strong> the app stores an authentication session and limited round-resume or sign-up flow information in local browser/app storage. Our hosting and service providers may process technical request information, such as IP address, browser/device details, and service logs.</li>
+      <li><strong>Course information:</strong> course names, course locations, pars, hole handicap indexes, and course/map details you save, search for, or import. Course data in the shared library may be visible to signed-in users.</li>
+      <li><strong>Device and service information:</strong> the app stores an authentication session, limited round-resume or sign-up flow information, and downloaded course/map data in local browser/app storage. Our hosting and service providers may process technical request information, such as IP address, browser/device details, and service logs.</li>
     </ul>
-    <p>When you use GPS yardages, Strokes Golf requests your device location to calculate distances from your position to the green and nearby course features, helping provide yardage for shots. If you choose “Search near my location,” your coordinates are sent through our server-side function to OpenGolfAPI to find nearby courses. The app code does not currently include in-app advertising or analytics SDKs.</p>
+    <p>GPS yardages are optional. The iOS app requests location permission only after you open a GPS feature. When you grant permission, the app uses your device’s location on the device to calculate distances to the green and nearby course features. The app does not send your ongoing GPS position to Strokes Golf’s database for those calculations. If you choose “Search near my location,” your coordinates are sent to our server-side function and then to OpenGolfAPI to find nearby courses. A text course search sends the search text to the relevant course provider through our server-side function. When satellite maps are available, Apple MapKit receives map requests for the course area; its map service may process technical request information and the map area needed to display the map. The app code does not currently include in-app advertising or analytics SDKs.</p>
 
     <h2>How we use information</h2>
     <ul>
@@ -35,6 +35,7 @@
       <li>To create and run golf rounds, synchronize scores, calculate leaderboards, and provide round history.</li>
       <li>To support profile discovery, friend connections, and sharing of eligible completed rounds with accepted friends.</li>
       <li>To search for and import golf-course information, maintain a shared course library, and control course API usage.</li>
+      <li>To provide optional GPS yardages, course maps, offline course access, and nearby-course search when you choose those features.</li>
       <li>To respond to feedback and support requests and to maintain and protect the service.</li>
     </ul>
 
@@ -48,20 +49,22 @@
       <li><strong>Vercel</strong> hosts the static web app.</li>
       <li><strong>Google</strong> provides the Google sign-in option. If you use it, Google processes your sign-in and returns information permitted by your Google settings.</li>
       <li><strong>Apple</strong> provides the Sign in with Apple option in the iOS app. If you use it, Apple processes your sign-in and returns an account identifier and the name and email address you choose to share. Apple’s handling of that sign-in is governed by Apple’s privacy policy.</li>
-      <li><strong>GolfCourseAPI</strong> provides course search and details. When you request a course search or import, our server-side function sends the search phrase or course identifier to that provider. The app does not send your account email or access token to GolfCourseAPI.</li>
-      <li><strong>jsDelivr</strong> delivers the Supabase client library used by the web app. Google and Apple deliver web sign-in libraries; those script requests may expose technical connection information to the providers.</li>
+      <li><strong>GolfCourseAPI</strong> provides course search and scorecard details. When you search for or import a scorecard course, our server-side function sends the search phrase or course identifier to that provider.</li>
+      <li><strong>OpenGolfAPI</strong> provides GPS course search and course/map data. When you search by name or location, our server-side functions send the search phrase or, if you choose nearby search, your coordinates to OpenGolfAPI.</li>
+      <li><strong>Apple MapKit</strong> provides satellite map imagery in the GPS feature when available. MapKit receives requests needed to display the selected course area.</li>
+      <li><strong>jsDelivr</strong> delivers the Supabase client library used by the web app. Google and Apple deliver web sign-in libraries; those script requests may expose technical connection information to the providers. Native iOS sign-in uses the corresponding platform SDKs.</li>
     </ul>
-    <p>We do not sell personal information or use it for cross-context behavioral advertising. We may disclose information when required by law, to protect users or the service, or as part of a business transfer, subject to applicable law.</p>
+    <p>We do not sell personal information or use it for cross-context behavioral advertising. We may disclose information when required by law, to protect users or the service, or as part of a business transfer, subject to applicable law. These providers handle information under their own privacy policies and retention practices.</p>
 
     <h2>Feedback and support</h2>
     <p>If you use the in-app feedback feature, it opens your email app with a draft addressed to <a href="mailto:strokesadmin@gmail.com">strokesadmin@gmail.com</a>. The draft may include your email address and current round code to help explain a report. The app does not send or store that message; it is sent only if you choose to send it from your email app. Your email provider will handle it, and we will receive it at that address.</p>
 
     <h2>Retention and account deletion</h2>
-    <p>We keep account and profile information while the account is active and retain round and course information to provide the service and its history. You can request account deletion from Manage Profile. When deletion completes, we delete the account, profile, and friendships; delete active rounds you hosted; remove your player and scores from other active rounds; and remove your identity, participation, and scoreline from completed rounds. Completed rounds and other players’ results remain. Courses you contributed remain in the shared library without an owner. We do not keep an app-managed temporary copy or deletion queue.</p>
+    <p>We keep account and profile information while the account is active and retain round and course information to provide the service and its history. You can request account deletion from Manage Profile. When deletion completes, we delete the account, profile, and friendships; delete active rounds you hosted; remove your player and scores from other active rounds; and remove your identity, participation, and scoreline from completed rounds. Completed rounds and other players’ results remain. Courses you contributed remain in the shared library without an owner. Downloaded course/map data stored locally remains on your device until it is removed with app data or the app is uninstalled.</p>
     <p>Deletion is subject to successful completion of the account-deletion process. Service providers may retain information in provider-managed backups or security/operational logs according to their own retention practices. We do not control those provider retention periods.</p>
 
     <h2>Your choices and privacy requests</h2>
-    <p>You can edit profile details in Manage Profile, remove friend connections in the app, and request account deletion there. For questions or privacy requests, contact <a href="mailto:strokesadmin@gmail.com">strokesadmin@gmail.com</a>. Depending on applicable state law, you may have additional rights regarding personal information; contact us and we will respond as required by law.</p>
+    <p>You can edit profile details in Manage Profile, remove friend connections in the app, and request account deletion there. You can decline location permission or turn it off in your device settings; GPS yardages and nearby-course search will then be unavailable unless you use Practice mode or search by name. For questions or privacy requests, contact <a href="mailto:strokesadmin@gmail.com">strokesadmin@gmail.com</a>. Depending on applicable law, you may have additional rights regarding personal information; contact us and we will respond as required by law.</p>
 
     <h2>Children</h2>
     <p>Strokes Golf is not directed to children under 13, and we do not knowingly collect personal information from children under 13. If you believe a child has provided personal information, contact us so we can review and take appropriate action.</p>

@@ -26,19 +26,25 @@ from its matching source file in the repository:
 
 Supabase supplies `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and
 `SUPABASE_SERVICE_ROLE_KEY` to Edge Functions. Do not put the service-role
-key in browser code. The retry worker is protected by the exact
-`SUPABASE_SERVICE_ROLE_KEY` bearer token. The search/import functions accept
-that same token only for internal server-to-server calls; ordinary user
+key in browser code. The retry worker requires a separate
+`GPS_ENRICHMENT_WORKER_SECRET` Edge Function secret and checks it in the
+`x-gps-worker-secret` request header. The search/import functions accept the
+service-role token only for internal server-to-server calls; ordinary user
 requests continue to be checked through Supabase Auth.
 
 ## Enable automatic retries
 
 The GitHub Actions workflow
 `.github/workflows/retry-gps-enrichment.yml` runs every 15 minutes and can also
-be started manually. Configure these repository Actions secrets:
+be started manually. Configure these repository Actions secrets, using the
+same randomly generated worker secret in Supabase Edge Function secrets and
+GitHub Actions. The service-role key is also sent as the bearer token for
+Supabase Edge Function gateway authentication; the separate worker secret is
+checked by the function itself.
 
 - `SUPABASE_URL`
 - `SUPABASE_SERVICE_ROLE_KEY`
+- `GPS_ENRICHMENT_WORKER_SECRET`
 
 Scheduled GitHub Actions workflows run from the repository's default branch,
 so the workflow starts running on its schedule after this branch is merged
