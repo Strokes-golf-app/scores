@@ -36,7 +36,7 @@ if (denoRuntime && typeof denoRuntime.serve === "function") {
         status: "in.(pending,retryable_failure,partial)",
         next_retry_at: `lte.${dueAt}`,
         order: "next_retry_at.asc",
-        limit: "75"
+        limit: "25"
       });
       const dueResponse = await fetch(`${supabaseUrl}/rest/v1/course_gps_enrichment?${query}`, {
         headers: {
