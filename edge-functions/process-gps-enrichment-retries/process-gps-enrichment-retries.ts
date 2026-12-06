@@ -23,8 +23,17 @@ if (denoRuntime && typeof denoRuntime.serve === "function") {
     if (!supabaseUrl || !serviceRoleKey || !anonKey) {
       return jsonResponse({ error: "server_configuration" }, 500);
     }
-    if (!token || token !== serviceRoleKey) return jsonResponse({ error: "unauthorized" }, 401);
+   const diagnostics = {
+  tokenReceived: Boolean(token),
+  tokenLength: token?.length ?? 0,
+  secretPresent: Boolean(serviceRoleKey),
+  secretLength: serviceRoleKey?.length ?? 0,
+  exactMatch: Boolean(token && serviceRoleKey && token === serviceRoleKey)
+};
 
+if (!token || token !== serviceRoleKey) {
+  return jsonResponse({ error: "unauthorized", diagnostics }, 401);
+}
     try {
       const dueAt = new Date().toISOString();
       const query = new URLSearchParams({
