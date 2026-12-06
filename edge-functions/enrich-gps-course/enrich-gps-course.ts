@@ -61,7 +61,18 @@ export function evaluateGpsMatch(course: Record<string, unknown>, results: unkno
   }
 
   const city = locationParts[0];
-  const state = normalizeState(locationParts[locationParts.length - 1]);
+  const lastPart = locationParts[locationParts.length - 1];
+  const countryCodes: Record<string, string> = {
+    "united states": "US", usa: "US", "united kingdom": "GB", uk: "GB",
+    england: "GB", scotland: "GB", wales: "GB", ireland: "IE",
+    canada: "CA", australia: "AU", "new zealand": "NZ", "south africa": "ZA",
+    spain: "ES", france: "FR", germany: "DE", italy: "IT", portugal: "PT",
+    japan: "JP", mexico: "MX"
+  };
+  const isCountry = Object.prototype.hasOwnProperty.call(countryCodes, lastPart);
+  const countryIso = isCountry ? countryCodes[lastPart] : null;
+  const state = isCountry ? null : normalizeState(lastPart);
+  const region = locationParts.length >= 3 ? normalizeState(locationParts[1]) : null;
   const list = Array.isArray(results) ? results : [];
   const exact: Record<string, unknown>[] = [];
 
@@ -77,8 +88,16 @@ export function evaluateGpsMatch(course: Record<string, unknown>, results: unkno
 
     const candidateCity = normalize(candidate.city);
     const candidateState = normalizeState(candidate.state);
-    if (!candidateCity || !candidateState) continue;
-    if (candidateCity !== city || candidateState !== state) continue;
+    const candidateCountry = normalize(candidate.countryIso || candidate.country_iso);
+    if (!candidateCity || candidateCity !== city) continue;
+
+    if (countryIso) {
+      if (candidateCountry !== countryIso.toLowerCase()) continue;
+      if (region && candidateState !== region) continue;
+    } else {
+      if (!candidateState || candidateState !== state) continue;
+      if (region && candidateState !== region) continue;
+    }
 
     exact.push(candidate);
   }
@@ -126,6 +145,8 @@ export function buildCorsHeaders(requestOrigin?: string | null): Record<string, 
 async function authenticate(req: Request, supabaseUrl: string, anonKey: string): Promise<boolean> {
   const token = req.headers.get("authorization")?.match(/^Bearer\s+(.+)$/i)?.[1]?.trim();
   if (!token) return false;
+  const serviceRoleKey = getDenoEnv()?.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (serviceRoleKey && token === serviceRoleKey) return true;
   try {
     const response = await fetch(`${supabaseUrl}/auth/v1/user`, {
       headers: { Authorization: `Bearer ${token}`, apikey: anonKey, Accept: "application/json" },
@@ -154,7 +175,8 @@ async function restRequest(
       Accept: "application/json",
       ...(extraHeaders || {})
     },
-    body: body === undefined ? undefined : JSON.stringify(body)
+    body: body === undefined ? undefined : JSON.stringify(body),
+    signal: AbortSignal.timeout(15000)
   });
   let data: unknown = null;
   const text = await response.text();
@@ -195,14 +217,39 @@ async function saveStatus(
   serviceRoleKey: string,
   status: Record<string, unknown>
 ) {
-  await restRequest(
+  const courseId = String(status.course_id || "");
+  const existing = await restRequest(
+    supabaseUrl, serviceRoleKey,
+    `course_gps_enrichment?course_id=eq.${encodeURIComponent(courseId)}&select=attempt_count`
+  );
+  if (!existing.ok) throw new Error(`gps_enrichment_status_read_failed:${existing.status}`);
+  const previous = Array.isArray(existing.data) && existing.data[0]
+    ? Number((existing.data[0] as Record<string, unknown>).attempt_count || 0) : 0;
+  const terminal = ["linked", "no_match", "ambiguous"].includes(String(status.status));
+  const isPending = status.status === "pending";
+  const attemptCount = isPending ? previous : previous + 1;
+  const retryable = ["retryable_failure", "partial"].includes(String(status.status));
+  const maxAttempts = 6;
+  const delayMinutes = Math.min(24 * 60, 15 * (2 ** Math.max(0, attemptCount - 1)));
+  const payload = {
+    ...status,
+    attempt_count: attemptCount,
+    next_retry_at: terminal || (!retryable && !isPending) || attemptCount >= maxAttempts
+      ? null
+      : new Date(Date.now() + (isPending ? 5 : delayMinutes) * 60 * 1000).toISOString(),
+    last_error_code: retryable && attemptCount >= maxAttempts
+      ? "max_retries_reached"
+      : (status.last_error_code ?? null)
+  };
+  const result = await restRequest(
     supabaseUrl,
     serviceRoleKey,
     "course_gps_enrichment?on_conflict=course_id",
     "POST",
-    status,
+    payload,
     { Prefer: "resolution=merge-duplicates,return=minimal" }
   );
+  if (!result.ok) throw new Error(`gps_enrichment_status_write_failed:${result.status}`);
 }
 
 function candidateEvidence(course: Record<string, unknown>, candidates: Record<string, unknown>[]) {
@@ -286,7 +333,15 @@ if (denoRuntime && typeof denoRuntime.serve === "function") {
       });
 
       const locationParts = String(course.location || "").split(",").map((part) => part.trim()).filter(Boolean);
-      const state = locationParts.length > 1 ? locationParts[locationParts.length - 1] : null;
+      const lastLocationPart = normalize(locationParts[locationParts.length - 1] || "");
+      const countryNames = new Set([
+        "united states", "usa", "united kingdom", "uk", "england", "scotland",
+        "wales", "ireland", "canada", "australia", "new zealand", "south africa",
+        "spain", "france", "germany", "italy", "portugal", "japan", "mexico"
+      ]);
+      const state = locationParts.length > 1 && !countryNames.has(lastLocationPart)
+        ? locationParts[locationParts.length - 1]
+        : null;
       const search = await functionRequest(
         supabaseUrl,
         anonKey,
@@ -426,12 +481,12 @@ if (denoRuntime && typeof denoRuntime.serve === "function") {
 
       const linked = await restRequest(
         supabaseUrl, serviceRoleKey,
-        `golf_courses?id=eq.${encodeURIComponent(String(gpsRow.id))}`,
+        `golf_courses?id=eq.${encodeURIComponent(String(gpsRow.id))}&linked_course_id=is.null`,
         "PATCH",
         { linked_course_id: courseId },
-        { Prefer: "return=minimal" }
+        { Prefer: "return=representation" }
       );
-      if (!linked.ok) {
+      if (!linked.ok || !Array.isArray(linked.data) || linked.data.length !== 1) {
         await saveStatus(supabaseUrl, serviceRoleKey, {
           course_id: courseId,
           status: "retryable_failure",

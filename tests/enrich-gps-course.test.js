@@ -54,4 +54,47 @@ describe('automatic GPS course matching', () => {
     );
     expect(result.status).toBe('linked_candidate');
   });
+
+  it('matches an international course by city and country ISO code', () => {
+    const result = evaluateGpsMatch(
+      { name: 'Royal Melbourne Golf Club', location: 'Black Rock, Australia' },
+      [{
+        externalId: 'royal-melbourne',
+        courseName: 'Royal Melbourne Golf Club',
+        city: 'Black Rock',
+        state: 'VIC',
+        countryIso: 'AU'
+      }]
+    );
+    expect(result.status).toBe('linked_candidate');
+  });
+
+  it('uses the region as an additional check for city, region, country locations', () => {
+    const result = evaluateGpsMatch(
+      { name: 'Royal Melbourne Golf Club', location: 'Black Rock, VIC, Australia' },
+      [{
+        externalId: 'wrong-region',
+        courseName: 'Royal Melbourne Golf Club',
+        city: 'Black Rock',
+        state: 'NSW',
+        countryIso: 'AU'
+      }]
+    );
+    expect(result.status).toBe('no_match');
+  });
+
+  it('does not match an international course in a different country', () => {
+    const result = evaluateGpsMatch(
+      { name: 'Royal Melbourne Golf Club', location: 'Black Rock, Australia' },
+      [{
+        externalId: 'wrong-country',
+        courseName: 'Royal Melbourne Golf Club',
+        city: 'Black Rock',
+        state: 'VIC',
+        countryIso: 'NZ'
+      }]
+    );
+    expect(result.status).toBe('no_match');
+  });
+
 });
