@@ -20,8 +20,8 @@ to both `APPLE_SERVICES_ID` and Supabase's Client IDs.
   account/profile flow.
 - `@capawesome/capacitor-apple-sign-in` is in `package.json` and the iOS
   Swift package.
-- Both sign-in screens have Apple buttons. They stay hidden while
-  `APPLE_SIGN_IN_ENABLED` is `false`; web also requires a real Services ID.
+- The native iOS Apple button is enabled. The web Apple button remains hidden
+  until a real Services ID is configured.
 - The Services ID value is currently the safe placeholder
   `REPLACE_WITH_APPLE_SERVICES_ID`.
 
@@ -73,22 +73,23 @@ appropriate fields.
    `supabaseClient.auth.signInWithIdToken()`; it does not use a Supabase OAuth
    redirect flow for Apple.
 
-## Enable the app buttons
+## Enable web Apple sign-in (optional)
 
-After Apple and Supabase are configured:
+Native iOS Apple sign-in is already enabled in the app. Do not turn it off
+while preparing an iOS release. Web Apple sign-in is optional and stays
+hidden until Apple and Supabase are configured:
 
 1. Replace `APPLE_SERVICES_ID` in `assets/auth.js` with the actual web
    Services ID. The native flow uses the iOS bundle ID and entitlement
    instead.
-2. Set `APPLE_SIGN_IN_ENABLED` in `assets/auth.js` to `true`. The web button
-   remains hidden if the Services ID is still the placeholder.
-3. Run `npm run sync:ios` so the iOS `www` assets match the source, then
-   build and sign the iOS app in Xcode.
-4. Deploy the updated web app and submit a new iOS build before considering
-   Apple sign-in available to users.
+2. Keep `APPLE_SIGN_IN_ENABLED` enabled. The web button remains hidden while
+    the Services ID is still the placeholder.
+3. Deploy the updated web app. Run `npm run sync:ios` before building iOS so
+    the bundled assets stay in sync.
 
-Do not enable the flag just to reveal the buttons: Apple, Supabase, and iOS
-signing must all be configured first.
+Do not configure the web Services ID or change the feature flag just to
+reveal a button: Apple and Supabase provider configuration must be complete
+first.
 
 ## Verification before release
 
@@ -105,9 +106,8 @@ signing must all be configured first.
   assume two provider identities are the same account solely because their
   email addresses look alike.
 - Verify account deletion works for an Apple-authenticated account.
-- Update `privacy.html` and the App Store privacy disclosures to describe
-  Apple sign-in and the account information it provides before enabling
-  sign-in in a public release.
+- Confirm [the privacy policy](./app-store-release.md) and App Store privacy
+  disclosures describe Apple sign-in and the account information it provides.
 
 Because Google sign-in is already offered, confirm the current App Store
 Review Guidelines' equivalent-sign-in requirement and any applicable

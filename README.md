@@ -1,109 +1,70 @@
 # Strokes Golf
 
-A live scorecard and leaderboard for golf rounds with friends. Each
-player enters their own scores on their phone as they play (or the
-host can enter for someone whose phone died mid-round); everyone sees
-the leaderboard update in real time across Gross, Net (handicap),
-Stableford, Skins, and Match play.
+Strokes Golf is a live golf scorecard and round-sharing app for the web and
+iOS. Players can enter scores on their own devices while the group follows
+the round and leaderboards update in real time.
 
-**New to this?** Start with [SETUP.md](./documentation/SETUP.md) — a
-step-by-step guide written for zero prior coding experience, covering
-GitHub, Supabase, and Vercel from scratch.
+## Features
 
-## How it works
+- Email/password, Google, and iOS Sign in with Apple authentication, plus
+  anonymous guest sign-in when joining a round invitation.
+- Create, invite players to, join, resume, edit, cancel, and complete rounds.
+  Round hosts can manage round settings and enter scores for other players.
+- 9- and 18-hole scorecards with pars, hole handicap indexes, scores, and
+  putts; handicaps retain one decimal place.
+- Gross, Net, Stableford, Skins, Match play, Side Match, Nassau, and Sixes
+  formats, with optional stakes and calculated money summaries.
+- Team tournaments with configurable teams, captains, match pairings, and
+  Best Ball.
+- Realtime leaderboards, completed-round history, and friend connections
+  with friend-round views.
+- A shared course library, manual course entry, and scorecard course search
+  and import through Supabase Edge Functions.
+- GPS course search, green and hazard yardages, satellite course maps when
+  available, a schematic map fallback, Practice mode, and locally cached
+  courses for offline use.
+- Profile management, feedback by email, and in-app account deletion.
 
-- Plain HTML/CSS/JS — no build tools, no bundling.
-- Hosted on **Vercel** and backed by **Supabase** for auth, Postgres
-  storage, realtime updates, and Edge Functions.
-- Players sign up or log in with email/password; joining from an
-  invite link also offers a guest (anonymous) sign-in. Signed-in users
-  get a saved profile (name + default handicap) that pre-fills future
-  rounds.
-- The host can enter scores on behalf of any player in the round from
-  a dropdown on the scorecard tab — handy if someone's phone dies
-  mid-round.
-- Completed rounds are archived and saved to each participant's round
-  history, with a read-only detail view (leaderboard by mode, plus a
-  full scorecard grid) for looking back later.
-- Course info (name, pars, per-hole handicap ranking) can be searched
-  from a personal course library, imported from the Golf Course API,
-  or entered manually. API lookups go through Supabase Edge Functions
-  so the API key never reaches the browser, and results are cached
-  locally to stay under a shared daily call limit.
-- The app stores player handicaps as decimal values with one-place
-  precision, so inputs like `10.2` are preserved and used consistently
-  in scoring and UI display.
-- `assets/golf.js` contains the scoring math, while the rest of the
-  app handles screens, data syncing, and user interaction.
-- Scoring logic is covered by a Vitest test suite (`tests/`), run
-  automatically on push/PR via GitHub Actions.
+## Architecture
 
-## Code structure
+The app is plain HTML, CSS, and JavaScript. There is no bundler or browser
+module system: scripts in [index.html](./index.html) load in dependency order
+and share global state. [assets/golf.js](./assets/golf.js) contains pure
+scoring and tournament calculations; UI and Supabase logic live in the
+other feature files under [assets/](./assets).
 
-- `index.html` — application shell, screens, and markup.
-- `assets/styles.css` — layout, responsive design, and visual styling.
-- `assets/supabase-config.js` — Supabase client setup and project keys.
-- `assets/golf.js` — pure golf scoring logic: handicap strokes, net
-  scores, Stableford points, skins, match play, and rankings.
-- `assets/core.js` — shared state, session helpers, and utility
-  functions.
-- `assets/auth.js` — login/signup flow, guest join, email
-  verification, and password reset.
-- `assets/courses.js` — the saved course library: search (local +
-  Golf Course API), upload/edit/delete, and API import.
-- `assets/setup.js` — new round creation, player setup, pars, game
-  modes, and match play team assignment.
-- `assets/lobby.js` — join rounds, add players, identify yourself, and
-  resume a session on reload.
-- `assets/round.js` — round state loading, realtime subscriptions,
-  round header, tabs, and ending/archiving a round.
-- `assets/scorecard.js` — the scorecard (input) tab: hole readout,
-  stroke entry, host-on-behalf-of scoring, par editor, and progress
-  strip.
-- `assets/leaderboard.js` — the leaderboard (output) tab: Gross/Net/
-  Stableford boards plus Skins and Match play boards.
-- `assets/history.js` — round history list and read-only detail view
-  for completed rounds.
-- `assets/app.js` — wires up DOM events; loaded last.
-- `supabase_schema.sql` — database tables, realtime publication, and
-  row-level security for Supabase.
-- `edge-functions/search-golf-course/`, `edge-functions/get-golf-course/`
-  — Supabase Edge Functions that proxy the Golf Course API, keeping
-  the API key server-side and enforcing the daily call limit.
-- `GolfCourseAPI.postman_collection.json` — reference collection for
-  the third-party Golf Course API used by the edge functions.
-- `tests/golf.test.js` — Vitest unit tests for `assets/golf.js`.
-- `.github/workflows/test.yml` — CI: runs `npm test` on push/PR.
+Supabase provides authentication, Postgres storage, realtime subscriptions,
+and Edge Functions. `supabase_schema.sql` defines the core database schema,
+RPCs, and row-level access policies. Feature-specific SQL and Edge Function
+deployment notes are in [documentation/](./documentation). The browser calls
+Supabase Edge Functions for external course APIs; API credentials and service
+role keys must remain server-side.
 
-## Key details
+Vercel hosts the static web app. Capacitor packages the same static files for
+iOS; [capacitor.config.json](./capacitor.config.json) points Capacitor to
+`www/`. Run `npm run sync:ios` after changing web assets to copy them into the
+iOS project before building in Xcode.
 
-- Player handicap values are parsed with `parseHandicap()` to one
-  decimal place and clamped to the valid range `0–54`.
-- `players.handicap` is stored as `numeric(4,1)` in the database to
-  retain decimal precision.
-- The app uses Supabase realtime events on `rounds`, `players`, and
-  `scores` so leaderboard updates propagate without page refreshes.
-- Each hole score is stored as its own row in `scores`, which keeps
-  updates lightweight and conflict-free. The host editing on someone
-  else's behalf goes through a `host_upsert_score` RPC rather than a
-  direct table write.
-- On signup, user profile data is saved to `user_profiles`, including
-  a default handicap for future rounds.
-- Saved courses live in a `courses` table, tagged by `source`
-  (`manual` or `api`); API-imported courses store their external ID so
-  re-searching the same course reuses the cached copy instead of
-  calling the API again.
-- Daily Golf Course API usage is tracked app-wide in `api_usage` and
-  capped (see `edge-functions/`); once the limit is hit, search
-  silently falls back to local-only results.
-- Ending a round runs an `end_round` RPC (flips `rounds.ended`, which
-  broadcasts to everyone live) followed by an `archive_round` RPC that
-  snapshots the round into `completed_rounds` and removes the live
-  row — this snapshot is what powers round history.
+## Privacy and App Store release
 
-## Running tests
+The policy is published at
+[`https://www.strokes-golf.app/privacy.html`](https://www.strokes-golf.app/privacy.html)
+and is also bundled as `privacy.html` in the iOS app. It is linked on the
+sign-in and profile screens and in About & Credits. Review
+[App Store release guidance](./documentation/app-store-release.md) before
+submission; the live policy URL and App Store privacy disclosures must be
+checked against the production services and data practices.
 
-```
-npm install
-npm test
-```
+## Local development and tests
+
+1. Install Node.js (see the version used in `.github/workflows/test.yml`).
+2. Run `npm install`.
+3. Serve the repository over HTTP with `python3 -m http.server 8000`, then
+   open `http://localhost:8000`. The app does not work fully from `file://`.
+4. Configure the Supabase project and required Edge Functions as described in
+   [documentation/SETUP.md](./documentation/SETUP.md).
+5. Run `npm test` for the Vitest suite. GitHub Actions runs it on pushes and
+   pull requests. There is no separate build or lint command.
+
+For production database or provider changes, use the relevant instructions in
+`documentation/` and validate against a staging Supabase project first.

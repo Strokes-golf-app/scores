@@ -1,32 +1,19 @@
-# Unit Test Foundation Handoff
+# Automated tests
 
-## Goal
-Lay the foundation for unit tests that cover the scoring logic and critical app behavior.
+The repository uses Vitest. `npm test` runs the complete test suite, and
+GitHub Actions runs it on pushes and pull requests. There is no separate build
+or lint step.
 
-## Context
-The app currently has a clean separation between scoring math (`assets/golf.js`) and UI/database logic. This makes it a strong candidate for unit testing.
+Tests cover the pure scoring engine (`assets/golf.js`), GPS geometry and
+course-cache helpers, and focused behavior in the course and Edge Function
+code. Browser UI, native plugins, Supabase integration, and the live iOS
+package are not comprehensively covered by the automated suite; test those
+flows manually in a staging environment and on a signed device before
+release.
 
-## Tasks
-1. Add a testing framework and initial configuration:
-   - Choose a lightweight JS test runner such as Jest, Vitest, or even plain Mocha.
-   - Add configuration files if needed: `package.json`, `jest.config.js` or `vitest.config.js`.
-   - Ensure tests can run on this project without a build tool if possible.
+Run one file or a named test with:
 
-2. Create a test folder and sample test file:
-   - Add `tests/` or `__tests__/`.
-   - Create `tests/golf.test.js` or similar.
-
-3. Write tests for core scoring functions in `assets/golf.js`:
-   - `allocateStrokes()` with standard and over-handicap cases.
-   - `netHoleScore()` returned values for null and numeric input.
-   - `stablefordPoints()` for common score differences.
-   - `summarizePlayer()` for a small sample round.
-   - `rankPlayers()` ordering in `gross`, `net`, and `stableford` modes.
-   - `computeSkins()` and `computeMatchPlay()` results for two-player scenarios.
-
-4. Document how to run tests locally:
-   - Add a command example such as `npm test` or `npx vitest`.
-
-## Notes
-- Keep tests focused on pure functions, not Supabase or DOM behavior.
-- The goal is foundation work; one or two test files with multiple assertions is sufficient.
+```sh
+npx vitest run tests/golf.test.js
+npx vitest run -t "gives one stroke to the hardest"
+```

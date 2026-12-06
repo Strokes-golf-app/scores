@@ -89,6 +89,25 @@ function showToast(msg) {
   el._timer = setTimeout(() => el.classList.remove('show'), 2200);
 }
 
+// Trigger automatic GPS enrichment after a scorecard course has been saved.
+// GPS failures are independent of course-save success.
+async function enrichGpsCourse(courseId) {
+  if (!courseId || !supabaseClient) return null;
+  try {
+    const { data, error } = await supabaseClient.functions.invoke('enrich-gps-course', {
+      body: { courseId }
+    });
+    if (error) {
+      console.error('GPS enrichment invocation failed', error);
+      return null;
+    }
+    return data || null;
+  } catch (err) {
+    console.error('GPS enrichment failed', err);
+    return null;
+  }
+}
+
 function showScreen(id) {
   const next = document.getElementById(id);
   const changed = !next.classList.contains('active');

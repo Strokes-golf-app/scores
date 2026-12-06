@@ -56,13 +56,16 @@ queries as well as the app:
 7. The app requires explicit confirmation, reports failures, clears the local
    session after success, and returns to the sign-in screen.
 
-## Remaining compliance work
+## App Store release checks
 
-Account deletion code does not by itself complete App Store compliance. Before
-submission, deploy the static `privacy.html` page and confirm its production
-URL (the App Store Privacy Policy URL should be
-`https://<production-domain>/privacy.html`). The policy's retention and
-deletion statements must match the behavior above and the hosting provider's
-backup-retention practices. Terms of Use are not planned for the current
-United States launch. Complete App Privacy disclosures from actual production
-data flows before submitting.
+The policy is published at
+[`https://www.strokes-golf.app/privacy.html`](https://www.strokes-golf.app/privacy.html)
+and is bundled in the iOS app. After changing it, run `npm run sync:ios`,
+deploy the web files, and verify both copies before submitting. Confirm its
+retention and deletion language still matches the deployed function and
+provider backup-retention practices.
+
+The App Store Privacy Policy URL should use the `www` address above. Complete
+App Privacy disclosures from actual production data flows; code in the
+repository alone does not establish which providers or migrations are live.
+See the [App Store release checklist](./app-store-release.md).

@@ -20,14 +20,16 @@ jobs:
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          GPS_ENRICHMENT_WORKER_SECRET: ${{ secrets.GPS_ENRICHMENT_WORKER_SECRET }}
         run: |
           set -euo pipefail
-          if [[ -z "$SUPABASE_URL" || -z "$SUPABASE_SERVICE_ROLE_KEY" ]]; then
-            echo "Missing SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY repository secrets." >&2
+          if [[ -z "$SUPABASE_URL" || -z "$SUPABASE_SERVICE_ROLE_KEY" || -z "$GPS_ENRICHMENT_WORKER_SECRET" ]]; then
+            echo "Missing SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, or GPS_ENRICHMENT_WORKER_SECRET repository secrets." >&2
             exit 1
           fi
           curl --fail-with-body --silent --show-error \
             --request POST \
             --header "Authorization: Bearer ${SUPABASE_SERVICE_ROLE_KEY}" \
+            --header "x-gps-worker-secret: ${GPS_ENRICHMENT_WORKER_SECRET}" \
             --header "Content-Type: application/json" \
             "${SUPABASE_URL%/}/functions/v1/process-gps-enrichment-retries"
