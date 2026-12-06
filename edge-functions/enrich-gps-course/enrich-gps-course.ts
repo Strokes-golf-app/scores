@@ -343,12 +343,12 @@ if (denoRuntime && typeof denoRuntime.serve === "function") {
         ? locationParts[locationParts.length - 1]
         : null;
       const search = await functionRequest(
-        supabaseUrl,
-        anonKey,
-        req.headers.get("authorization") || "",
-        "search-course",
-        { query: String(course.name || ""), ...(state ? { state } : {}) }
-      );
+  supabaseUrl,
+  serviceRoleKey,
+  req.headers.get("authorization") || "",
+  "search-course",
+  { query: String(course.name || ""), ...(state ? { state } : {}) }
+);
       if (!search.ok || search.data?.error) {
         await saveStatus(supabaseUrl, serviceRoleKey, {
           course_id: courseId,
@@ -395,12 +395,12 @@ if (denoRuntime && typeof denoRuntime.serve === "function") {
       const candidate = match.candidate!;
       const externalId = String(candidate.externalId || candidate.external_id || candidate.id);
       const imported = await functionRequest(
-        supabaseUrl,
-        anonKey,
-        req.headers.get("authorization") || "",
-        "import-course",
-        { externalId }
-      );
+  supabaseUrl,
+  serviceRoleKey,
+  req.headers.get("authorization") || "",
+  "import-course",
+  { externalId }
+);
       if (!imported.ok || !imported.data?.course) {
         await saveStatus(supabaseUrl, serviceRoleKey, {
           course_id: courseId,
