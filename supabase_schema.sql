@@ -114,6 +114,9 @@ create table if not exists public.completed_rounds (
   status text not null default 'completed' check (status in ('completed', 'cancelled'))
 );
 
+create unique index if not exists completed_rounds_original_round_id_key
+  on public.completed_rounds(original_round_id);
+
 -- ---------- api_usage (app-wide daily counter) ----------
 create table if not exists public.api_usage (
   id uuid primary key default gen_random_uuid(),
@@ -654,6 +657,7 @@ begin
   end if;
 
   update rounds set ended = true where id = p_round_id;
+  perform public.archive_round(p_round_id);
 end;
 $$;
 
@@ -667,10 +671,19 @@ declare
 begin
   select * into v_round from rounds where id = p_round_id;
   if v_round is null then
+    if exists (
+      select 1 from completed_rounds
+      where original_round_id = p_round_id
+    ) then
+      return;
+    end if;
     raise exception 'Round not found';
   end if;
   if v_round.host_user_id is distinct from auth.uid() then
-    raise exception 'Only the host can end this round';
+    raise exception 'Only the host can archive this round';
+  end if;
+  if v_round.ended is not true or v_round.cancelled is true then
+    raise exception 'Only ended rounds can be archived';
   end if;
 
   select coalesce(array_agg(distinct user_id), '{}') into v_all_user_ids
@@ -687,7 +700,8 @@ begin
     to_jsonb(v_round),
     coalesce((select jsonb_agg(to_jsonb(p)) from players p where p.round_id = p_round_id), '[]'::jsonb),
     coalesce((select jsonb_agg(to_jsonb(s)) from scores s
-              join players p on p.id = s.player_id where p.round_id = p_round_id), '[]'::jsonb);
+              join players p on p.id = s.player_id where p.round_id = p_round_id), '[]'::jsonb)
+  on conflict (original_round_id) do nothing;
 
   delete from rounds where id = p_round_id;
 end;
